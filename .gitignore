@@ -1,0 +1,30 @@
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Node.js dependencies
+node_modules/
+package-lock.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Environment variables
+.env
+.env.local
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+
+# Test screenshots and artifacts
+.playwright-mcp/
