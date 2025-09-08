@@ -79,6 +79,14 @@ npm run dev:frontend
 | POST | `/products/` | Create new product |
 | PUT | `/products/{id}` | Update product |
 | DELETE | `/products/{id}` | Delete product |
+| GET | `/cart/` | Get all cart items (product_id, name, price, quantity) |
+| POST | `/cart/` | Update cart with `{ product_id, delta }` (+1 add / -1 remove) |
+
+### Cart Behavior
+
+- Adding an item (`delta: 1`) decreases product `stock` by 1 and increases cart `quantity`.
+- Removing an item (`delta: -1`) increases product `stock` by 1. When quantity reaches 0 the cart entry is removed.
+- Product responses now include an `in_cart` field indicating how many units of that product are currently in the cart.
 
 ## 🧰 Prerequisites
 

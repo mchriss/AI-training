@@ -1,0 +1,25 @@
+{
+  "name": "product-manager-fullstack",
+  "version": "1.0.0",
+  "description": "Full-stack Product Manager with FastAPI backend and Svelte frontend",
+  "scripts": {
+    "dev": "npx concurrently --names \"API,WEB\" --prefix-colors \"blue,magenta\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd 03_python_fastapi_project && python -m uvicorn main:app --reload --port 8000",
+    "dev:backend:uv": "cd 03_python_fastapi_project && uv run python main.py",
+    "dev:frontend": "cd 05_design && npm run dev",
+    "install:frontend": "cd 05_design && npm install",
+    "build": "cd 05_design && npm run build",
+    "start": "npm run dev"
+  },
+  "keywords": [
+    "fastapi",
+    "svelte",
+    "fullstack",
+    "product-manager"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
