@@ -6,8 +6,7 @@
 		price: number;
 		category: string;
 		stock: number;
-		imag					<!-- Price and Stock in same row - responsive -->
-					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8">url?: string;
+		image_url?: string;
 	}
 
 	interface Props {

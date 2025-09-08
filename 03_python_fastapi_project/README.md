@@ -43,9 +43,16 @@ The application will be available at `http://localhost:8000`
 
 ## API Endpoints
 
-- `GET /` - Welcome message
-- `POST /users/` - Create a new user
-- `GET /users/` - Get all users
+- `GET /products/` - List products (now includes `in_cart` count)
+- `POST /products/` - Create product
+- `PUT /products/{id}` - Update product
+- `DELETE /products/{id}` - Delete product
+- `GET /cart/` - List cart items
+- `POST /cart/` - Update cart. Body: `{ "product_id": int, "delta": 1|-1 }`
+
+### Cart Logic
+
+Adding an item decreases product `stock` and increments cart quantity. Removing an item restores stock. When quantity hits zero the cart row is deleted. Constraints ensure only one cart row per product.
 
 ## Example Usage
 

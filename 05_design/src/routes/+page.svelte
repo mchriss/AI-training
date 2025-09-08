@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
+	import { cart, setCart, type CartItem } from "$lib/cartStore";
 	import ProductCard from "$lib/components/ProductCard.svelte";
 	import ProductModal from "$lib/components/ProductModal.svelte";
 	import DeleteModal from "$lib/components/DeleteModal.svelte";
@@ -24,15 +25,36 @@
 	// API base URL - adjust this to match your FastAPI backend
 	const API_BASE = "http://localhost:8000";
 
+	let isLoadingCart = $state(false);
+
+	async function loadCart() {
+		isLoadingCart = true;
+		try {
+			const res = await fetch(`${API_BASE}/cart/`);
+			if (res.ok) {
+				const cartData = await res.json();
+				// Force cart update by creating new array reference
+				setCart([...cartData]);
+			}
+		} catch (e) {
+			console.error('Failed to load cart', e);
+		} finally {
+			isLoadingCart = false;
+		}
+	}
+
 	onMount(async () => {
 		await loadProducts();
+		await loadCart();
 	});
 
 	async function loadProducts() {
 		try {
 			const response = await fetch(`${API_BASE}/products/`);
 			if (response.ok) {
-				products = await response.json();
+				const newProducts = await response.json();
+				// Force reactivity by creating a completely new array
+				products = newProducts.map(p => ({...p}));
 			}
 		} catch (error) {
 			console.error("Failed to load products:", error);
@@ -47,6 +69,7 @@
 					stock: 0,
 				},
 			];
+			await loadCart(); // refresh cart counts
 		}
 	}
 
@@ -116,6 +139,96 @@
 				product.category?.toLowerCase().includes(searchTerm.toLowerCase()),
 		),
 	);
+
+	async function addProductToCart(product: Product) {
+		// Optimistically update UI immediately
+		const currentProduct = products.find(p => p.id === product.id);
+		if (currentProduct && currentProduct.stock > 0) {
+			// Update product in UI immediately
+			currentProduct.stock = Math.max(0, currentProduct.stock - 1);
+			currentProduct.in_cart = (currentProduct.in_cart || 0) + 1;
+			products = [...products]; // Force reactivity
+			
+			// Update cart immediately
+			const currentCart = structuredClone($cart);
+			const existingItem = currentCart.find(item => item.product_id === product.id);
+			if (existingItem) {
+				existingItem.quantity += 1;
+			} else {
+				currentCart.push({
+					product_id: product.id,
+					name: product.name,
+					price: product.price,
+					quantity: 1
+				});
+			}
+			setCart([...currentCart]);
+		}
+
+		try {
+			const res = await fetch(`${API_BASE}/cart/`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ product_id: product.id, delta: 1 })
+			});
+			
+			if (!res.ok) {
+				// Rollback optimistic update on error
+				await loadCart();
+				await loadProducts();
+				console.error('Cart update failed:', res.status, res.statusText);
+			}
+		} catch (e) {
+			// Rollback optimistic update on error
+			await loadCart();
+			await loadProducts();
+			console.error('Failed to add to cart', e);
+		}
+	}
+
+	async function removeOneFromCart(item: CartItem) {
+		// Optimistically update UI immediately
+		const currentCart = structuredClone($cart);
+		const cartItemIndex = currentCart.findIndex(cartItem => cartItem.product_id === item.product_id);
+		
+		if (cartItemIndex >= 0) {
+			const cartItem = currentCart[cartItemIndex];
+			if (cartItem.quantity > 1) {
+				cartItem.quantity -= 1;
+			} else {
+				currentCart.splice(cartItemIndex, 1);
+			}
+			setCart([...currentCart]);
+			
+			// Update product stock and in_cart immediately
+			const currentProduct = products.find(p => p.id === item.product_id);
+			if (currentProduct) {
+				currentProduct.stock += 1;
+				currentProduct.in_cart = Math.max(0, (currentProduct.in_cart || 0) - 1);
+				products = [...products]; // Force reactivity
+			}
+		}
+
+		try {
+			const res = await fetch(`${API_BASE}/cart/`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ product_id: item.product_id, delta: -1 })
+			});
+			
+			if (!res.ok) {
+				// Rollback optimistic update on error
+				await loadCart();
+				await loadProducts();
+				console.error('Cart update failed:', res.status, res.statusText);
+			}
+		} catch (e) { 
+			// Rollback optimistic update on error
+			await loadCart();
+			await loadProducts();
+			console.error('Failed to remove from cart', e); 
+		}
+	}
 </script>
 
 <svelte:head>
@@ -170,12 +283,13 @@
 		<!-- Products grid - responsive design -->
 		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
 			{#each filteredProducts as product (product.id)}
-				<ProductCard
-					{product}
-					onEdit={() => openEditModal(product)}
-					onDelete={() => openDeleteModal(product)}
-					onView={() => openViewModal(product)}
-				/>
+					<ProductCard
+						{product}
+						onEdit={() => openEditModal(product)}
+						onDelete={() => openDeleteModal(product)}
+						onView={() => openViewModal(product)}
+						on:addToCart={(e) => addProductToCart(e.detail.product)}
+					/>
 			{/each}
 		</div>
 
@@ -191,6 +305,41 @@
 		{/if}
 	</div>
 </main>
+
+<!-- Floating Cart Panel -->
+<div class="fixed bottom-4 left-4 w-64 bg-white border border-black/10 rounded-lg shadow-lg p-4 flex flex-col gap-3 max-h-80 overflow-y-auto">
+	<div class="flex items-center justify-between">
+		<h2 class="text-sm font-semibold">Cart</h2>
+		{#if isLoadingCart}<span class="text-xs text-gray-500">Loading...</span>{/if}
+	</div>
+	<div class="space-y-2">
+		{#if $cart.length === 0}
+			<p class="text-xs text-gray-500">Your cart is empty.</p>
+		{:else}
+			{#each $cart as item (item.product_id)}
+				<div class="flex items-center justify-between gap-2 text-xs">
+					<div class="flex-1 truncate">
+						{item.name}
+						<span class="text-gray-500">x{item.quantity}</span>
+					</div>
+					<div class="flex items-center gap-1">
+						<button
+							class="px-2 py-0.5 bg-gray-200 rounded hover:bg-gray-300"
+							aria-label="Remove one"
+							onclick={() => removeOneFromCart(item)}
+						>-</button>
+						<span class="font-medium">${(item.price * item.quantity).toFixed(2)}</span>
+					</div>
+				</div>
+			{/each}
+			<hr class="border-gray-200" />
+			<div class="flex justify-between text-xs font-medium">
+				<span>Total</span>
+				<span>${$cart.reduce((sum, i) => sum + i.price * i.quantity, 0).toFixed(2)}</span>
+			</div>
+		{/if}
+	</div>
+</div>
 
 <!-- Product Modal (Add/Edit/View) -->
 {#if showModal}

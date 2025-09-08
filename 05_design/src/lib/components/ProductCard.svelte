@@ -6,6 +6,7 @@
 		price: number;
 		category: string;
 		stock: number;
+		in_cart?: number;
 		image_url?: string;
 	}
 
@@ -16,12 +17,14 @@
 		onView: () => void;
 	}
 
+	import { createEventDispatcher } from 'svelte';
 	let { product, onEdit, onDelete, onView }: Props = $props();
+	const dispatch = createEventDispatcher();
 </script>
 
 <!-- Product Card - responsive design while maintaining proportions -->
 <div
-	class="bg-white border border-black/10 rounded-xl p-4 group w-full aspect-[264.25/234.75] min-w-0"
+	class="bg-white border border-black/10 rounded-xl p-4 group w-full min-h-[234.75px] min-w-0 flex flex-col"
 >
 	<!-- Product Info Section -->
 	<div class="flex flex-col h-full">
@@ -38,23 +41,28 @@
 		</div>
 
 		<!-- Price and Stock Row -->
-		<div class="flex justify-between items-center mb-4">
+		<div class="flex justify-between items-center mb-2">
 			<span class="text-sm font-medium text-[#030213]"
 				>${product.price}</span
 			>
 			<span class="text-xs text-[#717182]">Stock: {product.stock}</span>
 		</div>
+		{#if product.in_cart && product.in_cart > 0}
+			<div class="mb-2 text-[10px] text-[#030213] bg-gray-100 inline-block px-2 py-1 rounded">
+				In cart: {product.in_cart}
+			</div>
+		{/if}
 
 		<!-- Action Buttons Row -->
-		<div class="flex gap-2">
+		<div class="mt-auto flex gap-1.5 items-center w-full">
 			<!-- View Button -->
 			<button
 				onclick={onView}
-				class="flex-1 flex items-center justify-center gap-1.5 bg-white border border-black/10 text-black px-3 py-2 rounded-md text-xs font-medium hover:bg-gray-50 transition-colors"
+				class="flex-1 flex items-center justify-center gap-1 bg-white border border-black/10 text-black px-2 py-1.5 rounded-md text-xs font-medium hover:bg-gray-50 transition-colors"
 			>
 				View
 				<svg
-					class="w-3.5 h-3.5"
+					class="w-3 h-3"
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
@@ -77,11 +85,11 @@
 			<!-- Edit Button -->
 			<button
 				onclick={onEdit}
-				class="flex-1 flex items-center justify-center gap-1.5 bg-white border border-black/10 text-black px-3 py-2 rounded-md text-xs font-medium hover:bg-gray-50 transition-colors"
+				class="flex-1 flex items-center justify-center gap-1 bg-white border border-black/10 text-black px-2 py-1.5 rounded-md text-xs font-medium hover:bg-gray-50 transition-colors"
 			>
 				Edit
 				<svg
-					class="w-3.5 h-3.5"
+					class="w-3 h-3"
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
@@ -98,11 +106,12 @@
 			<!-- Delete Button -->
 			<button
 				onclick={onDelete}
-				class="bg-[#D4183D] hover:bg-[#b91638] text-white p-2 rounded-md transition-colors"
+				class="shrink-0 w-7 h-7 bg-[#D4183D] hover:bg-[#b91638] text-white rounded-md transition-colors flex items-center justify-center"
 				title="Delete Product"
+				aria-label="Delete Product"
 			>
 				<svg
-					class="w-3.5 h-3.5"
+					class="w-3 h-3"
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
@@ -113,6 +122,18 @@
 					></path>
 					<line x1="10" y1="11" x2="10" y2="17"></line>
 					<line x1="14" y1="11" x2="14" y2="17"></line>
+				</svg>
+			</button>
+			<!-- Add to Cart -->
+			<button
+				onclick={() => dispatch('addToCart', { product })}
+				class="shrink-0 w-7 h-7 bg-[#030213] hover:bg-[#1a1a2e] text-white rounded-md transition-colors flex items-center justify-center"
+				title="Add to Cart"
+				aria-label="Add to Cart"
+			>
+				<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<line x1="12" y1="5" x2="12" y2="19" stroke-width="2" stroke-linecap="round" />
+					<line x1="5" y1="12" x2="19" y2="12" stroke-width="2" stroke-linecap="round" />
 				</svg>
 			</button>
 		</div>
